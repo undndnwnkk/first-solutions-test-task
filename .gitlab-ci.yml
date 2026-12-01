@@ -1,0 +1,47 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"$
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - lint
+  - test
+  - build
+
+variables:
+  GOMODCACHE: $CI_PROJECT_DIR/.cache/go-mod
+  GOCACHE: $CI_PROJECT_DIR/.cache/go-build
+  GOLANGCI_LINT_CACHE: $CI_PROJECT_DIR/.cache/golangci-lint
+
+default:
+  image: golang:1.26
+  cache:
+    key:
+      files: [go.sum]
+    paths:
+      - .cache/
+
+golangci-lint:
+  stage: lint
+  image: golangci/golangci-lint:v2.12.2
+  script:
+    - golangci-lint run ./...
+
+go-mod-tidy:
+  stage: lint
+  script:
+    - go mod tidy -diff
+
+test:
+  stage: test
+  script:
+    - go test -race -count=1 -coverprofile=coverage.out ./...
+    - go tool cover -func=coverage.out
+  coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
+
+build:
+  stage: build
+  script:
+    - go build ./...
