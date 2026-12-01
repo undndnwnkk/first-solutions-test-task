@@ -1,0 +1,29 @@
+version: "2"
+
+limters:
+  default: standard
+  enable: 
+    - gocheckglobals
+    - gochecknoinits
+    - bodyclose
+    - noctx
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - uncovert
+    - unparam
+    - nolintlint
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, errcheck]
+
+formatters:
+  enable: 
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - gitlab.com/undndnwnkk/first-solutions-test-task

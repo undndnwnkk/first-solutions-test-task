@@ -1,0 +1,17 @@
+# Binaries
+*.exe
+/bin/
+
+# Test and coverage artifacts
+coverage.out
+*.test
+
+# CI caches (see .gitlab-ci.yml)
+/.cache/
+
+# Local environment
+.env
+
+# IDE
+.idea/
+.vscode/
