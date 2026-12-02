@@ -1,9 +1,13 @@
 version: "2"
 
-limters:
+run:
+  build-tags:
+    - integration
+
+linters:
   default: standard
-  enable: 
-    - gocheckglobals
+  enable:
+    - gochecknoglobals
     - gochecknoinits
     - bodyclose
     - noctx
@@ -11,7 +15,7 @@ limters:
     - gocritic
     - gosec
     - misspell
-    - uncovert
+    - unconvert
     - unparam
     - nolintlint
   exclusions:
@@ -20,7 +24,7 @@ limters:
         linters: [gosec, errcheck]
 
 formatters:
-  enable: 
+  enable:
     - gofmt
     - goimports
   settings:
