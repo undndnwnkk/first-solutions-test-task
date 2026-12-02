@@ -1,0 +1,15 @@
+.git
+.gitignore
+.gitattributes
+.gitlab-ci.yml
+.golangci.yml
+.cache
+.idea
+.vscode
+.env
+bin
+coverage.out
+*.test
+Dockerfile
+docker-compose.yml
+README.md

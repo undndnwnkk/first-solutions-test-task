@@ -41,7 +41,32 @@ test:
     - go tool cover -func=coverage.out
   coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
 
+test-integration:
+  stage: test
+  services:
+    - name: postgres:17-alpine
+      alias: db
+  variables:
+    POSTGRES_DB: prices
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_DSN: postgres://postgres:postgres@db:5432/prices?sslmode=disable
+  script:
+    - go run -tags="no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb" github.com/pressly/goose/v3/cmd/goose@v3.28.0 -dir migrations postgres "$POSTGRES_DSN" up
+    - go test -tags=integration -count=1 ./internal/repository/...
+
 build:
   stage: build
   script:
     - go build ./...
+
+docker-build:
+  stage: build
+  image: docker:29
+  services:
+    - docker:29-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  cache: []
+  script:
+    - docker build -t prices-app:$CI_COMMIT_SHORT_SHA .

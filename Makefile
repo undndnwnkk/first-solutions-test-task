@@ -1,17 +1,14 @@
-# Load variables from .env (if present) and export them to every command,
-# so `make run-api` works without extra tools like godotenv.
 -include .env
 export
 
-# ".exe" on Windows, empty elsewhere.
 EXE := $(shell go env GOEXE)
 BIN_DIR := bin
 MIGRATIONS_DIR := migrations
 
-.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean infra-up infra-down infra-reset migrate-create migrate-up migrate-down
+.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean up down reset logs infra-up migrate-create migrate-up migrate-down
 
 help: ## Show available targets
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
 fmt: ## Format code (gofmt + goimports)
 	golangci-lint fmt
@@ -46,14 +43,20 @@ run-worker: ## Run the price collector worker
 clean: ## Remove build artifacts
 	rm -rf $(BIN_DIR) coverage.out
 
-infra-up:
-	docker compose up -d db redis
+up: ## Build images and start the whole stack in Docker
+	docker compose up -d --build
 
-infra-down:
+down: ## Stop all containers
 	docker compose down
 
-infra-reset:
+reset: ## Stop all containers and remove volumes
 	docker compose down -v
+
+logs: ## Follow api and worker logs
+	docker compose logs -f api worker
+
+infra-up:
+	docker compose up -d db redis
 
 migrate-create:
 	$(if $(name),,$(error usage: make migrate-create name=create_prices))
