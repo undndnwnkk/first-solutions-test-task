@@ -29,6 +29,15 @@ golangci-lint:
   script:
     - golangci-lint run ./...
 
+openapi-lint:
+  stage: lint
+  image:
+    name: redocly/cli:2.86.0
+    entrypoint: [""]
+  cache: []
+  script:
+    - redocly lint api/openapi.yaml
+
 go-mod-tidy:
   stage: lint
   script:

@@ -1,0 +1,271 @@
+openapi: 3.1.0
+
+info:
+  title: Deribit Index Prices API
+  version: 1.0.0
+  description: |
+    Read-only API for index prices collected from Deribit.
+
+    A background worker requests `btc_usd` and `eth_usd` index prices from Deribit every minute
+    and stores them in PostgreSQL. This API returns the stored prices.
+
+    Prices are returned as decimal strings to keep full precision.
+    Timestamps are UNIX time in seconds (UTC).
+
+servers:
+  - url: http://localhost:8080
+    description: Local Docker Compose stack
+
+security: []
+
+tags:
+  - name: prices
+    description: Stored index prices
+  - name: health
+    description: Service status
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Check that the API is running
+      responses:
+        "200":
+          description: The API process is up and serving requests.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/v1/prices:
+    get:
+      tags: [prices]
+      operationId: listPrices
+      summary: Get all stored prices for a ticker
+      description: |
+        Returns every stored price for the ticker, ordered by timestamp from oldest to newest.
+        If nothing has been collected yet, the list is empty and the status is still 200.
+      parameters:
+        - $ref: "#/components/parameters/Ticker"
+      responses:
+        "200":
+          description: Prices for the ticker, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceList"
+              examples:
+                prices:
+                  summary: Collected prices
+                  value:
+                    prices:
+                      - ticker: btc_usd
+                        price: "60155.55"
+                        timestamp: 1796200956
+                      - ticker: btc_usd
+                        price: "60159.31"
+                        timestamp: 1796201016
+                empty:
+                  summary: Nothing collected yet
+                  value:
+                    prices: []
+        "400":
+          $ref: "#/components/responses/InvalidTicker"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/prices/latest:
+    get:
+      tags: [prices]
+      operationId: getLatestPrice
+      summary: Get the latest price for a ticker
+      parameters:
+        - $ref: "#/components/parameters/Ticker"
+      responses:
+        "200":
+          description: The most recent stored price.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Price"
+              example:
+                ticker: eth_usd
+                price: "3500.12345678"
+                timestamp: 1796201016
+        "400":
+          $ref: "#/components/responses/InvalidTicker"
+        "404":
+          description: No prices have been collected for the ticker yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: "get latest btc_usd price: price not found"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/prices/range:
+    get:
+      tags: [prices]
+      operationId: listPricesInRange
+      summary: Get prices for a ticker within a time range
+      description: |
+        Returns prices with `from <= timestamp <= to`, ordered from oldest to newest.
+        Both bounds are inclusive. `from` equal to `to` is a valid one-second range.
+        An empty range returns an empty list with status 200.
+      parameters:
+        - $ref: "#/components/parameters/Ticker"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Prices within the range, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceList"
+              example:
+                prices:
+                  - ticker: btc_usd
+                    price: "60155.55"
+                    timestamp: 1796200956
+        "400":
+          description: A query parameter is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                missingTicker:
+                  summary: Ticker is missing
+                  value:
+                    error: 'query parameter "ticker" is required'
+                unsupportedTicker:
+                  summary: Ticker is not collected
+                  value:
+                    error: 'unsupported ticker: "doge_usd"'
+                missingFrom:
+                  summary: Range bound is missing
+                  value:
+                    error: 'query parameter "from" is required'
+                notANumber:
+                  summary: Range bound is not an integer or is out of range
+                  value:
+                    error: 'query parameter "to" must be a unix timestamp in seconds from 0 to 253402300799'
+                invalidRange:
+                  summary: from is after to
+                  value:
+                    error: "invalid time range: from 20 is after to 10"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  parameters:
+    Ticker:
+      name: ticker
+      in: query
+      required: true
+      description: |
+        Deribit index name. Only tickers listed in the `TICKERS` setting are accepted,
+        the enum shows the default value of that setting.
+      schema:
+        type: string
+        enum: [btc_usd, eth_usd]
+      example: btc_usd
+
+    From:
+      name: from
+      in: query
+      required: true
+      description: Start of the range, UNIX time in seconds, inclusive.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+        maximum: 253402300799
+      example: 1796200000
+
+    To:
+      name: to
+      in: query
+      required: true
+      description: End of the range, UNIX time in seconds, inclusive.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+        maximum: 253402300799
+      example: 1796210000
+
+  schemas:
+    Price:
+      type: object
+      required: [ticker, price, timestamp]
+      properties:
+        ticker:
+          type: string
+          example: btc_usd
+        price:
+          type: string
+          pattern: '^\d+(\.\d+)?$'
+          description: Index price as a decimal string, up to 8 digits after the point.
+          example: "60155.55"
+        timestamp:
+          type: integer
+          format: int64
+          description: Time when the price was received from Deribit, UNIX seconds (UTC).
+          example: 1796200956
+
+    PriceList:
+      type: object
+      required: [prices]
+      properties:
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Price"
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Human readable error message.
+          example: 'query parameter "ticker" is required'
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+
+  responses:
+    InvalidTicker:
+      description: The ticker is missing or is not one of the collected tickers.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            missingTicker:
+              summary: Ticker is missing
+              value:
+                error: 'query parameter "ticker" is required'
+            unsupportedTicker:
+              summary: Ticker is not collected
+              value:
+                error: 'unsupported ticker: "doge_usd"'
+
+    InternalError:
+      description: Unexpected server error. Details are written to the server log and are not returned.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: internal server error
