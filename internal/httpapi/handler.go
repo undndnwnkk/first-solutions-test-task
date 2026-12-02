@@ -11,6 +11,8 @@ import (
 	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/domain"
 )
 
+const maxUnixSeconds int64 = 253402300799
+
 type PriceService interface {
 	All(ctx context.Context, ticker string) ([]domain.Price, error)
 	Latest(ctx context.Context, ticker string) (domain.Price, error)
@@ -116,8 +118,8 @@ func unixTimeQuery(r *http.Request, name string) (time.Time, error) {
 	}
 
 	seconds, err := strconv.ParseInt(value, 10, 64)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("query parameter %q must be a unix timestamp in seconds", name)
+	if err != nil || seconds < 0 || seconds > maxUnixSeconds {
+		return time.Time{}, fmt.Errorf("query parameter %q must be a unix timestamp in seconds from 0 to %d", name, maxUnixSeconds)
 	}
 
 	return time.Unix(seconds, 0).UTC(), nil

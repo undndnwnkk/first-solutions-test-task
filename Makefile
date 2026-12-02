@@ -5,7 +5,7 @@ EXE := $(shell go env GOEXE)
 BIN_DIR := bin
 MIGRATIONS_DIR := migrations
 
-.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean up down reset logs infra-up migrate-create migrate-up migrate-down
+.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean up down reset logs docs openapi-lint infra-up migrate-create migrate-up migrate-down
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -47,13 +47,19 @@ up: ## Build images and start the whole stack in Docker
 	docker compose up -d --build
 
 down: ## Stop all containers
-	docker compose down
+	docker compose --profile docs down
 
 reset: ## Stop all containers and remove volumes
-	docker compose down -v
+	docker compose --profile docs down -v
 
 logs: ## Follow api and worker logs
 	docker compose logs -f api worker
+
+docs: ## Open API docs in Swagger UI on http://localhost:8081
+	docker compose --profile docs up -d swagger-ui
+
+openapi-lint: ## Validate api/openapi.yaml
+	docker compose run --rm openapi-lint
 
 infra-up:
 	docker compose up -d db redis

@@ -81,6 +81,25 @@ services:
       redis:
         condition: service_healthy
 
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.36.0
+    profiles: ["docs"]
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+      SUPPORTED_SUBMIT_METHODS: "[]"
+    volumes:
+      - ./api:/spec:ro
+    ports:
+      - "${DOCS_PORT:-8081}:8080"
+
+  openapi-lint:
+    image: redocly/cli:2.86.0
+    profiles: ["tools"]
+    working_dir: /spec
+    volumes:
+      - ./:/spec:ro
+    command: ["lint", "api/openapi.yaml"]
+
 volumes:
   pgdata:
   redis_data:

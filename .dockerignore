@@ -13,3 +13,7 @@ coverage.out
 Dockerfile
 docker-compose.yml
 README.md
+api
+redocly.yaml
+.redocly.lint-ignore.yaml
+*.png
