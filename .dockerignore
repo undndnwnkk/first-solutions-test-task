@@ -1,7 +1,7 @@
 .git
 .gitignore
 .gitattributes
-.gitlab-ci.yml
+.github
 .golangci.yml
 .cache
 .idea

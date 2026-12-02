@@ -1,7 +1,7 @@
 # Тестовое задание "Простые решения"
 
-[![pipeline](https://gitlab.com/undndnwnkk/first-solutions-test-task/badges/main/pipeline.svg)](https://gitlab.com/undndnwnkk/first-solutions-test-task/-/pipelines)
-[![coverage](https://gitlab.com/undndnwnkk/first-solutions-test-task/badges/main/coverage.svg)](https://gitlab.com/undndnwnkk/first-solutions-test-task/-/pipelines)
+[![CI](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/undndnwnkk/first-solutions-test-task/badges/coverage.json)](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml)
 
 Сервис раз в минуту забирает индексные цены `btc_usd` и `eth_usd` с биржи [Deribit](https://docs.deribit.com/), сохраняет их в PostgreSQL и отдаёт через HTTP API
 
@@ -27,14 +27,14 @@
 - HTTP API из трёх GET-методов, указанных в тестовом задании, с обязательным параметром `ticker`
 - Спецификация [OpenAPI 3.1](api/openapi.yaml) и Swagger UI
 - Запуск всей системы одной командой через Docker Compose
-- Unit-тесты, интеграционные тесты репозитория, GitLab CI с линтерами, тестами и сборкой образа
+- Unit-тесты, интеграционные тесты репозитория, GitHub Actions CI с линтерами, тестами и сборкой образа
 
 ## Быстрый старт
 
 Запуск при помощи Docker Compose
 
 ```bash
-git clone https://gitlab.com/undndnwnkk/first-solutions-test-task.git
+git clone https://github.com/undndnwnkk/first-solutions-test-task.git
 cd first-solutions-test-task
 make up
 ```
@@ -194,7 +194,7 @@ Unit-тесты есть на конфиг, клиент Deribit, сервисы
 
 Отдельно я прогонял API через [Schemathesis](https://schemathesis.readthedocs.io/): он сам генерирует запросы по `openapi.yaml` и проверяет, что ответы совпадают со схемой. Так нашелся баг с переполнением времени, про него ниже
 
-В CI три стейджа: lint (golangci-lint, линтер спецификации Redocly и `go mod tidy`), test (unit-тесты с `-race` и интеграционные с Postgres в services) и build (`go build` и сборка Docker-образа)
+CI работает на GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) и запускается на каждый пуш в `main` и на pull request. Три этапа: lint (golangci-lint, линтер спецификации Redocly и `go mod tidy`), test (unit-тесты с `-race` и интеграционные с Postgres в services) и build (`go build` и сборка Docker-образа). После тестов в `main` процент покрытия публикуется в ветку `badges`, откуда его берет бейдж coverage
 
 ## Design decisions
 
