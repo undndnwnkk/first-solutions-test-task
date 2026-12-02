@@ -6,8 +6,9 @@ export
 # ".exe" on Windows, empty elsewhere.
 EXE := $(shell go env GOEXE)
 BIN_DIR := bin
+MIGRATIONS_DIR := migrations
 
-.PHONY: help fmt lint tidy test build run-api run-worker clean
+.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean db-up db-down db-reset migrate-create migrate-up migrate-down
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -21,8 +22,16 @@ lint: ## Run linters, including the formatting check
 tidy: ## Sync go.mod and go.sum with the code
 	go mod tidy
 
+tidy-check:
+	go mod tidy -diff
+
 test: ## Run unit tests
 	go test -count=1 ./...
+
+test-integration: migrate-up
+	go test -tags=integration -count=1 ./internal/repository/...
+
+check: lint tidy-check test build
 
 build: ## Build binaries into ./bin
 	go build -o $(BIN_DIR)/api$(EXE) ./cmd/api
@@ -36,3 +45,22 @@ run-worker: ## Run the price collector worker
 
 clean: ## Remove build artifacts
 	rm -rf $(BIN_DIR) coverage.out
+
+db-up:
+	docker compose up -d db
+
+db-down:
+	docker compose down
+
+db-reset:
+	docker compose down -v
+
+migrate-create:
+	$(if $(name),,$(error usage: make migrate-create name=create_prices))
+	goose -dir $(MIGRATIONS_DIR) -s create $(name) sql
+
+migrate-up:
+	goose -dir $(MIGRATIONS_DIR) postgres "$(POSTGRES_DSN)" up
+
+migrate-down:
+	goose -dir $(MIGRATIONS_DIR) postgres "$(POSTGRES_DSN)" down
