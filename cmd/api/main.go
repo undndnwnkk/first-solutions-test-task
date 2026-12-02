@@ -10,6 +10,10 @@ import (
 	"syscall"
 
 	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/config"
+	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/httpapi"
+	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/postgres"
+	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/repository"
+	"gitlab.com/undndnwnkk/first-solutions-test-task/internal/service"
 )
 
 func main() {
@@ -30,12 +34,18 @@ func run() error {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", handleHealth)
+	pool, err := postgres.NewPool(ctx, cfg.Postgres.DSN)
+	if err != nil {
+		return fmt.Errorf("connect to postgres: %w", err)
+	}
+	defer pool.Close()
+
+	prices := service.NewPriceQuery(repository.NewPriceRepository(pool), cfg.Tickers)
+	handler := httpapi.NewHandler(prices, logger)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTP.Addr,
-		Handler:           mux,
+		Handler:           handler.Routes(),
 		ReadHeaderTimeout: cfg.HTTP.ReadHeaderTimeout,
 		ReadTimeout:       cfg.HTTP.ReadTimeout,
 		WriteTimeout:      cfg.HTTP.WriteTimeout,
@@ -65,9 +75,4 @@ func run() error {
 	logger.Info("http server stopped")
 
 	return nil
-}
-
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write([]byte(`{"status":"ok"}`))
 }
