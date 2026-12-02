@@ -30,6 +30,14 @@ func TestLoad_Defaults(t *testing.T) {
 			BaseURL: "https://www.deribit.com/api/v2",
 			Timeout: 5 * time.Second,
 		},
+		Worker: WorkerConfig{
+			Schedule:        "@every 1m",
+			Concurrency:     2,
+			TaskTimeout:     30 * time.Second,
+			MaxRetry:        3,
+			RetryDelay:      5 * time.Second,
+			ShutdownTimeout: 10 * time.Second,
+		},
 		Tickers:  []string{"btc_usd", "eth_usd"},
 		LogLevel: slog.LevelInfo,
 	}
@@ -49,6 +57,10 @@ func TestLoad_Overrides(t *testing.T) {
 		"DERIBIT_TIMEOUT":       "1500ms",
 		"TICKERS":               "btc_usd",
 		"LOG_LEVEL":             "debug",
+		"WORKER_SCHEDULE":       "*/5 * * * *",
+		"WORKER_CONCURRENCY":    "8",
+		"WORKER_MAX_RETRY":      "0",
+		"WORKER_RETRY_DELAY":    "2s",
 	})
 	if err != nil {
 		t.Fatalf("load() unexpected error: %v", err)
@@ -65,6 +77,10 @@ func TestLoad_Overrides(t *testing.T) {
 		{"Deribit.Timeout", cfg.Deribit.Timeout, 1500 * time.Millisecond},
 		{"Tickers", cfg.Tickers, []string{"btc_usd"}},
 		{"LogLevel", cfg.LogLevel, slog.LevelDebug},
+		{"Worker.Schedule", cfg.Worker.Schedule, "*/5 * * * *"},
+		{"Worker.Concurrency", cfg.Worker.Concurrency, 8},
+		{"Worker.MaxRetry", cfg.Worker.MaxRetry, 0},
+		{"Worker.RetryDelay", cfg.Worker.RetryDelay, 2 * time.Second},
 	}
 	for _, c := range checks {
 		if !reflect.DeepEqual(c.got, c.want) {

@@ -13,6 +13,7 @@ type Config struct {
 	Postgres PostgresConfig `envPrefix:"POSTGRES_"`
 	Redis    RedisConfig    `envPrefix:"REDIS_"`
 	Deribit  DeribitConfig  `envPrefix:"DERIBIT_"`
+	Worker   WorkerConfig   `envPrefix:"WORKER_"`
 
 	Tickers  []string   `env:"TICKERS" envDefault:"btc_usd,eth_usd" envSeparator:","`
 	LogLevel slog.Level `env:"LOG_LEVEL" envDefault:"INFO"`
@@ -38,6 +39,15 @@ type RedisConfig struct {
 type DeribitConfig struct {
 	BaseURL string        `env:"BASE_URL" envDefault:"https://www.deribit.com/api/v2"`
 	Timeout time.Duration `env:"TIMEOUT" envDefault:"5s"`
+}
+
+type WorkerConfig struct {
+	Schedule        string        `env:"SCHEDULE" envDefault:"@every 1m"`
+	Concurrency     int           `env:"CONCURRENCY" envDefault:"2"`
+	TaskTimeout     time.Duration `env:"TASK_TIMEOUT" envDefault:"30s"`
+	MaxRetry        int           `env:"MAX_RETRY" envDefault:"3"`
+	RetryDelay      time.Duration `env:"RETRY_DELAY" envDefault:"5s"`
+	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"10s"`
 }
 
 func Load() (*Config, error) {

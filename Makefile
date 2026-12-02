@@ -8,7 +8,7 @@ EXE := $(shell go env GOEXE)
 BIN_DIR := bin
 MIGRATIONS_DIR := migrations
 
-.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean db-up db-down db-reset migrate-create migrate-up migrate-down
+.PHONY: help fmt lint tidy tidy-check test test-integration build check run-api run-worker clean infra-up infra-down infra-reset migrate-create migrate-up migrate-down
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -46,13 +46,13 @@ run-worker: ## Run the price collector worker
 clean: ## Remove build artifacts
 	rm -rf $(BIN_DIR) coverage.out
 
-db-up:
-	docker compose up -d db
+infra-up:
+	docker compose up -d db redis
 
-db-down:
+infra-down:
 	docker compose down
 
-db-reset:
+infra-reset:
 	docker compose down -v
 
 migrate-create:
