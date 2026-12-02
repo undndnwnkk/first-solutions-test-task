@@ -1,3 +1,17 @@
+x-postgres-dsn: &postgres-dsn postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-prices}?sslmode=disable
+
+x-app: &app
+  build: .
+  image: prices-app:latest
+  restart: unless-stopped
+  stop_grace_period: 15s
+
+x-app-env: &app-env
+  POSTGRES_DSN: *postgres-dsn
+  REDIS_ADDR: redis:6379
+  TICKERS: ${TICKERS:-btc_usd,eth_usd}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
 services:
   db:
     image: postgres:17-alpine
@@ -30,6 +44,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+
+  migrate:
+    <<: *app
+    restart: "no"
+    entrypoint: ["/app/goose"]
+    command: ["up"]
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: *postgres-dsn
+      GOOSE_MIGRATION_DIR: /app/migrations
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      HTTP_ADDR: :8080
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app
+    entrypoint: ["/app/worker"]
+    environment:
+      <<: *app-env
+      WORKER_SCHEDULE: ${WORKER_SCHEDULE:-@every 1m}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
 volumes:
   pgdata:
