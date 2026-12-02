@@ -7,7 +7,11 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-var ErrPriceNotFound = errors.New("price not found")
+var (
+	ErrPriceNotFound     = errors.New("price not found")
+	ErrUnsupportedTicker = errors.New("unsupported ticker")
+	ErrInvalidTimeRange  = errors.New("invalid time range")
+)
 
 type Price struct {
 	ID        int64
