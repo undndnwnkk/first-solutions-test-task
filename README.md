@@ -3,6 +3,8 @@
 [![CI](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml)
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/undndnwnkk/first-solutions-test-task/badges/coverage.json)](https://github.com/undndnwnkk/first-solutions-test-task/actions/workflows/ci.yml)
 
+> **In English:** a take-home assignment. A Go worker collects BTC and ETH index prices from the Deribit exchange every minute through an asynq queue on Redis and stores them in PostgreSQL. A separate API serves them. `make up` starts everything. The README is in Russian and explains each design decision, along with what I'd improve.
+
 Сервис раз в минуту забирает индексные цены `btc_usd` и `eth_usd` с биржи [Deribit](https://docs.deribit.com/), сохраняет их в PostgreSQL и отдаёт через HTTP API
 
 Тестовое задание выполнено на Go вместо Python
